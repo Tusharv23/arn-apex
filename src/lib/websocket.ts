@@ -132,6 +132,19 @@ class WebSocketManager {
       return;
     }
 
+    // Handle TRANSACTION_HASH_UPDATE messages
+    if (type === 'TRANSACTION_HASH_UPDATE') {
+      const handlers = this.eventHandlers['TRANSACTION_HASH_UPDATE'] || [];
+      handlers.forEach((handler) => {
+        try {
+          handler(data);
+        } catch (error) {
+          console.error(`Error in WebSocket handler for TRANSACTION_HASH_UPDATE:`, error);
+        }
+      });
+      return;
+    }
+
     // Emit to all handlers for this action
     if (this.eventHandlers[action]) {
       this.eventHandlers[action].forEach((handler) => {

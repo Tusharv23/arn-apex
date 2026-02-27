@@ -22,6 +22,7 @@ const launchpadRoutes = require("./routes/launch.js");
 const governanceRoutes = require("./routes/marketplace.js");
 const userRoutes = require("./routes/user.js");
 const analyticsRoutes = require("./routes/ecosystem.js");
+const transactionRoutes = require("./routes/transactions.js");
 
 // Import WebSocket handlers
 const { setupWebSocketHandlers } = require("./websocket/handlers.js");
@@ -89,6 +90,7 @@ app.get("/health", (req, res) => {
 });
 
 // API routes
+app.use("/api", transactionRoutes);
 app.use("/api/gaming", gamingRoutes);
 app.use("/api/defi", defiRoutes);
 app.use("/api/nft", nftRoutes);

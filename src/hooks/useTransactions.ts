@@ -40,13 +40,36 @@ export function useTransactions(userId: string) {
     try {
       setLoading(true);
       
-      // Load business transactions
-      const businessResponse = await apiEndpoints.user.getTransactions(userId);
-      setBusinessTransactions(businessResponse.data);
-
-      // Load transaction intents
-      const intentsResponse = await apiEndpoints.user.getTransactionIntents(userId);
-      setTransactionIntents(intentsResponse.data);
+      const response = await apiEndpoints.user.getTransactions(userId);
+      
+      if (response.success && response.data) {
+        const transactions = response.data.map((tx: any) => ({
+          id: tx.id,
+          type: tx.type,
+          userId: tx.userId,
+          amount: tx.amount,
+          status: tx.status,
+          timestamp: tx.createdAt,
+          metadata: tx.metadata
+        }));
+        
+        const intents = response.data
+          .filter((tx: any) => tx.intent)
+          .map((tx: any) => ({
+            id: tx.intent.id,
+            userId: tx.userId,
+            businessTransactionId: tx.id,
+            intentType: tx.type.toUpperCase(),
+            status: tx.intent.status,
+            mockTxHash: tx.intent.mockTxHash,
+            metadata: tx.intent.metadata || tx.metadata,
+            createdAt: tx.intent.createdAt || tx.createdAt,
+            updatedAt: tx.intent.updatedAt || tx.updatedAt
+          }));
+        
+        setBusinessTransactions(transactions);
+        setTransactionIntents(intents);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load transactions');
     } finally {
@@ -55,43 +78,77 @@ export function useTransactions(userId: string) {
   };
 
   const setupWebSocketListener = () => {
-    const unsubscribe = wsManager.subscribe('TRANSACTION_UPDATE', (data: any) => {
-      const { transactionIntentId, status } = data;
+    // Listen for transaction status updates
+    const unsubscribe1 = wsManager.subscribe('TRANSACTION_UPDATE', (data: any) => {
+      const { transactionId, status } = data;
+      
+      setBusinessTransactions(prev => 
+        prev.map(tx => 
+          tx.id === transactionId 
+            ? { ...tx, status, timestamp: new Date().toISOString() }
+            : tx
+        )
+      );
+
+      setTransactionIntents(prev => 
+        prev.map(intent => 
+          intent.businessTransactionId === transactionId 
+            ? { ...intent, status: status === 'completed' ? 'CONFIRMED' : status === 'failed' ? 'FAILED' : intent.status, updatedAt: new Date().toISOString() }
+            : intent
+        )
+      );
+    });
+
+    // Listen for transaction hash updates
+    const unsubscribe2 = wsManager.subscribe('TRANSACTION_HASH_UPDATE', (data: any) => {
+      const { transactionIntentId, mockTxHash } = data;
       
       setTransactionIntents(prev => 
         prev.map(intent => 
           intent.id === transactionIntentId 
-            ? { ...intent, status, updatedAt: new Date().toISOString() }
+            ? { ...intent, mockTxHash, updatedAt: new Date().toISOString() }
             : intent
         )
       );
-
-      // Reload business transactions when intent is confirmed
-      if (status === 'CONFIRMED') {
-        setTimeout(loadTransactions, 1000);
-      }
     });
 
-    return unsubscribe;
+    return () => {
+      unsubscribe1();
+      unsubscribe2();
+    };
   };
 
   const submitStakeTransaction = async (poolId: string, amount: number) => {
     try {
       const response = await apiEndpoints.defi.stake(poolId, { userId, amount });
       
-      const newIntent: TransactionIntent = {
-        id: response.data.transactionIntentId,
-        userId,
-        businessTransactionId: response.data.businessTransactionId,
-        intentType: 'STAKE',
-        status: 'PENDING',
-        mockTxHash: response.data.mockTxHash,
-        metadata: { poolId, amount, type: 'stake' },
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString()
-      };
+      if (response.success) {
+        const newTx: Transaction = {
+          id: response.data.transactionId,
+          type: 'stake',
+          userId,
+          amount,
+          status: response.data.status,
+          timestamp: new Date().toISOString(),
+          metadata: { poolId, amount }
+        };
+        
+        const newIntent: TransactionIntent = {
+          id: response.data.transactionIntentId,
+          userId,
+          businessTransactionId: response.data.transactionId,
+          intentType: 'STAKE',
+          status: 'PENDING',
+          mockTxHash: null as any,
+          metadata: { poolId, amount },
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        
+        setBusinessTransactions(prev => [newTx, ...prev]);
+        setTransactionIntents(prev => [newIntent, ...prev]);
+      }
       
-      setTransactionIntents(prev => [newIntent, ...prev]);
       return response.data;
     } catch (err) {
       throw new Error(err instanceof Error ? err.message : 'Failed to submit transaction');
@@ -112,7 +169,7 @@ export function useTransactions(userId: string) {
         businessTransactionId: response.data.businessTransactionId,
         intentType: 'TRANSFER_ITEM',
         status: 'PENDING',
-        mockTxHash: response.data.mockTxHash,
+        mockTxHash: null as any,
         metadata: response.data.nft,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
@@ -135,7 +192,7 @@ export function useTransactions(userId: string) {
         businessTransactionId: response.data.businessTransactionId,
         intentType: 'MINT_ITEM',
         status: 'PENDING',
-        mockTxHash: response.data.mockTxHash,
+        mockTxHash: null as any,
         metadata: response.data.nft,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()

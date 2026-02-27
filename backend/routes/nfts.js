@@ -289,7 +289,6 @@ router.post('/nfts/:id/buy', async (req, res) => {
       businessTransactionId: businessTxId,
       intentType: 'TRANSFER_ITEM',
       status: 'PENDING',
-      mockTxHash: 'pending',
       metadata: {
         nftId: nft.id,
         nftName: nft.name,
@@ -304,14 +303,11 @@ router.post('/nfts/:id/buy', async (req, res) => {
     });
 
     // Emit mock blockchain event (async)
-    const mockTxHash = eventEmitter.emitTransactionEvent(
+    eventEmitter.emitTransactionEvent(
       intent.id,
       'TRANSFER_ITEM',
       buyer
     );
-
-    // Update intent with mock hash
-    await intent.update({ mockTxHash });
 
     // Return immediately with pending status
     res.json({
@@ -320,7 +316,6 @@ router.post('/nfts/:id/buy', async (req, res) => {
         transactionIntentId: intent.id,
         businessTransactionId: businessTxId,
         status: 'PENDING',
-        mockTxHash,
         nft: {
           id: nft.id,
           name: nft.name,
@@ -328,7 +323,7 @@ router.post('/nfts/:id/buy', async (req, res) => {
           price,
           priceCurrency: nft.priceCurrency
         },
-        message: `NFT purchase transaction submitted for ${nft.name}`
+        message: `NFT purchase transaction submitted to blockchain`
       }
     });
   } catch (error) {
@@ -499,7 +494,6 @@ router.post('/mint', async (req, res) => {
       businessTransactionId: businessTxId,
       intentType: 'MINT_ITEM',
       status: 'PENDING',
-      mockTxHash: 'pending',
       metadata: {
         name,
         description,
@@ -510,13 +504,11 @@ router.post('/mint', async (req, res) => {
       }
     });
 
-    const mockTxHash = eventEmitter.emitTransactionEvent(
+    eventEmitter.emitTransactionEvent(
       intent.id,
       'MINT_ITEM',
       creator
     );
-
-    await intent.update({ mockTxHash });
 
     res.json({
       success: true,
@@ -524,13 +516,12 @@ router.post('/mint', async (req, res) => {
         transactionIntentId: intent.id,
         businessTransactionId: businessTxId,
         status: 'PENDING',
-        mockTxHash,
         nft: {
           name,
           collection,
           creator
         },
-        message: `NFT minting transaction submitted for ${name}`
+        message: `NFT minting transaction submitted to blockchain`
       }
     });
   } catch (error) {

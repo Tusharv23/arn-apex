@@ -8,17 +8,23 @@ module.exports = (sequelize) => {
       primaryKey: true
     },
     userId: {
-      type: DataTypes.STRING,
-      allowNull: false
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      field: 'user_id'
     },
     businessTransactionId: {
-      type: DataTypes.STRING,
-      allowNull: true,
-      comment: 'Reference to the business transaction (tx_001, tx_002, etc.)'
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      field: 'business_transaction_id',
+      references: {
+        model: 'business_transactions',
+        key: 'id'
+      }
     },
     intentType: {
-      type: DataTypes.ENUM('STAKE', 'CLAIM_REWARD', 'MINT_ITEM', 'TRANSFER_ITEM', 'SWAP', 'ADD_LIQUIDITY', 'REMOVE_LIQUIDITY'),
-      allowNull: false
+      type: DataTypes.STRING(50),
+      allowNull: false,
+      field: 'intent_type'
     },
     status: {
       type: DataTypes.ENUM('PENDING', 'CONFIRMED', 'FAILED'),
@@ -26,15 +32,40 @@ module.exports = (sequelize) => {
       allowNull: false
     },
     mockTxHash: {
-      type: DataTypes.STRING,
-      allowNull: false
+      type: DataTypes.STRING(66),
+      allowNull: true,
+      field: 'mock_tx_hash'
     },
     metadata: {
       type: DataTypes.JSONB,
-      allowNull: true,
-      comment: 'Additional data like poolId, amount, etc.'
+      allowNull: true
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+      field: 'created_at'
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+      field: 'updated_at'
     }
+  }, {
+    tableName: 'transaction_intents',
+    timestamps: true,
+    indexes: [
+      { fields: ['business_transaction_id'] },
+      { fields: ['user_id'] },
+      { fields: ['status'] }
+    ]
   });
+
+  TransactionIntent.associate = (models) => {
+    TransactionIntent.belongsTo(models.BusinessTransaction, {
+      foreignKey: 'businessTransactionId',
+      as: 'businessTransaction'
+    });
+  };
 
   return TransactionIntent;
 };

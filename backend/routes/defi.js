@@ -467,103 +467,76 @@ router.get("/user/:userId/portfolio", (req, res) => {
 // New staking endpoint with transaction intent
 router.post('/pools/:id/stake', async (req, res) => {
   try {
-    const { TransactionIntent } = require('../db/postgres');
+    const TransactionService = require('../services/TransactionService');
     const eventEmitter = require('../services/EventEmitter');
     
     const { userId, amount } = req.body;
     const poolId = req.params.id;
 
-    // Generate business transaction ID
-    const businessTxId = `tx_${Date.now()}`;
-
-    // Create transaction intent
-    const intent = await TransactionIntent.create({
-      userId,
-      businessTransactionId: businessTxId,
-      intentType: 'STAKE',
-      status: 'PENDING',
-      mockTxHash: 'pending',
-      metadata: {
-        poolId,
+    const { businessTransaction, transactionIntent } = 
+      await TransactionService.createTransaction({
+        userId,
+        type: 'stake',
         amount,
-        type: 'stake'
-      }
-    });
+        metadata: { poolId, amount }
+      });
 
-    // Emit mock blockchain event (async)
     const mockTxHash = eventEmitter.emitTransactionEvent(
-      intent.id,
+      transactionIntent.id,
       'STAKE',
       userId
     );
 
-    // Update intent with mock hash
-    await intent.update({ mockTxHash });
+    // Don't update mockTxHash here - it will be set when blockchain accepts it
 
-    // Return immediately with pending status
     res.json({
       success: true,
       data: {
-        transactionIntentId: intent.id,
-        businessTransactionId: businessTxId,
-        status: 'PENDING',
-        mockTxHash,
-        message: 'Staking transaction submitted'
+        transactionId: businessTransaction.id,
+        transactionIntentId: transactionIntent.id,
+        status: businessTransaction.status,
+        message: 'Staking transaction submitted to blockchain'
       }
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 
 // Claim rewards endpoint
 router.post('/pools/:id/claim', async (req, res) => {
   try {
-    const { TransactionIntent } = require('../db/postgres');
+    const TransactionService = require('../services/TransactionService');
     const eventEmitter = require('../services/EventEmitter');
     
     const { userId } = req.body;
     const poolId = req.params.id;
     
-    const businessTxId = `tx_${Date.now()}`;
-    
-    const intent = await TransactionIntent.create({
-      userId,
-      businessTransactionId: businessTxId,
-      intentType: 'CLAIM_REWARD',
-      status: 'PENDING',
-      mockTxHash: 'pending',
-      metadata: {
-        poolId,
-        type: 'claim_reward'
-      }
-    });
+    const { businessTransaction, transactionIntent } = 
+      await TransactionService.createTransaction({
+        userId,
+        type: 'claim_reward',
+        metadata: { poolId }
+      });
 
     const mockTxHash = eventEmitter.emitTransactionEvent(
-      intent.id,
+      transactionIntent.id,
       'CLAIM_REWARD',
       userId
     );
 
-    await intent.update({ mockTxHash });
+    // Don't update mockTxHash here - it will be set when blockchain accepts it
 
     res.json({
       success: true,
       data: {
-        transactionIntentId: intent.id,
-        businessTransactionId: businessTxId,
-        status: 'PENDING',
-        mockTxHash
+        transactionId: businessTransaction.id,
+        transactionIntentId: transactionIntent.id,
+        status: businessTransaction.status
       }
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      error: error.message
-    });
+    res.status(500).json({ success: false, error: error.message });
   }
 });
 

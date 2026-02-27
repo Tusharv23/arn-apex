@@ -213,38 +213,26 @@ router.put("/:id/profile", (req, res) => {
   }
 });
 
-// Get user's business transactions (existing functionality)
-router.get("/:id/transactions", (req, res) => {
+// Get user's business transactions (V2 - from database)
+router.get("/:id/transactions", async (req, res) => {
   try {
+    const TransactionService = require('../services/TransactionService');
     const { type, limit = 50, offset = 0, status } = req.query;
 
-    let transactions = getTransactions().filter(
-      (tx) => tx.userId === req.params.id
+    const transactions = await TransactionService.getUserTransactions(
+      req.params.id,
+      { status, limit: parseInt(limit), offset: parseInt(offset) }
     );
 
-    // Filter by type
+    let filteredTransactions = transactions;
     if (type) {
-      transactions = transactions.filter((tx) => tx.type === type);
+      filteredTransactions = transactions.filter((tx) => tx.type === type);
     }
-
-    // Filter by status
-    if (status) {
-      transactions = transactions.filter((tx) => tx.status === status);
-    }
-
-    // Sort by timestamp (newest first)
-    transactions.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-
-    // Apply pagination
-    const paginatedTransactions = transactions.slice(
-      parseInt(offset),
-      parseInt(offset) + parseInt(limit)
-    );
 
     res.json({
       success: true,
-      data: paginatedTransactions,
-      count: paginatedTransactions.length,
+      data: filteredTransactions,
+      count: filteredTransactions.length,
       total: transactions.length,
       pagination: {
         limit: parseInt(limit),

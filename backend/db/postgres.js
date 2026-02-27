@@ -13,11 +13,20 @@ const sequelize = new Sequelize(
 );
 
 // Import models
+const BusinessTransaction = require('../models/BusinessTransaction')(sequelize);
 const TransactionIntent = require('../models/TransactionIntent')(sequelize);
 const BlockchainEvent = require('../models/BlockchainEvent')(sequelize);
 
 // Define associations
+BusinessTransaction.hasOne(TransactionIntent, { 
+  foreignKey: 'businessTransactionId',
+  as: 'intent'
+});
+TransactionIntent.belongsTo(BusinessTransaction, { 
+  foreignKey: 'businessTransactionId',
+  as: 'businessTransaction'
+});
 TransactionIntent.hasMany(BlockchainEvent, { foreignKey: 'transactionIntentId' });
 BlockchainEvent.belongsTo(TransactionIntent, { foreignKey: 'transactionIntentId' });
 
-module.exports = { sequelize, TransactionIntent, BlockchainEvent };
+module.exports = { sequelize, BusinessTransaction, TransactionIntent, BlockchainEvent };

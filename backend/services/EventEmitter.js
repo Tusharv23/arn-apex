@@ -9,24 +9,37 @@ class MockBlockchainEventEmitter extends EventEmitter {
   }
 
   emitTransactionEvent(transactionIntentId, type, userId) {
-    const mockTxHash = this.generateMockTxHash();
+    const txHashDelay = 5000; // 5 seconds to get tx_hash (blockchain accepts transaction)
     
-    // Emit event asynchronously after delay
+    // First emit: Transaction hash received (blockchain accepted)
     setTimeout(() => {
-      const shouldFail = Math.random() < this.failureRate;
-      const eventType = shouldFail ? 'TRANSACTION_FAILED' : 'TRANSACTION_CONFIRMED';
-      
+      const mockTxHash = this.generateMockTxHash();
       this.emit('blockchain_event', {
         transactionIntentId,
         mockTxHash,
-        eventType,
+        eventType: 'TRANSACTION_HASH_RECEIVED',
         type,
         userId,
         timestamp: new Date().toISOString()
       });
-    }, this.confirmationDelay);
 
-    return mockTxHash;
+      // Second emit: Transaction confirmed/failed (after mining)
+      setTimeout(() => {
+        const shouldFail = Math.random() < this.failureRate;
+        const eventType = shouldFail ? 'TRANSACTION_FAILED' : 'TRANSACTION_CONFIRMED';
+        
+        this.emit('blockchain_event', {
+          transactionIntentId,
+          mockTxHash,
+          eventType,
+          type,
+          userId,
+          timestamp: new Date().toISOString()
+        });
+      }, this.confirmationDelay);
+    }, txHashDelay);
+
+    return null; // No immediate hash
   }
 
   generateMockTxHash() {

@@ -113,7 +113,7 @@ export default function Transactions() {
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <p className="font-medium">{formatTransactionType(tx.type)}</p>
-                            {tx.blockchainIntent && (
+                            {tx.blockchainIntent && tx.blockchainIntent.mockTxHash && tx.blockchainIntent.mockTxHash !== 'pending' && (
                               <Badge variant="outline" className="text-xs">
                                 Blockchain Verified
                               </Badge>
@@ -122,7 +122,7 @@ export default function Transactions() {
                           <p className="text-sm text-muted-foreground">
                             {new Date(tx.timestamp).toLocaleString()}
                           </p>
-                          {tx.blockchainIntent && (
+                          {tx.blockchainIntent && tx.blockchainIntent.mockTxHash && tx.blockchainIntent.mockTxHash !== 'pending' && (
                             <p className="text-xs text-muted-foreground font-mono mt-1">
                               TX: {tx.blockchainIntent.mockTxHash.substring(0, 20)}...
                             </p>
@@ -223,7 +223,9 @@ export default function Transactions() {
                     <div className="col-span-2">
                       <label className="text-sm font-medium">Transaction Hash</label>
                       <p className="text-sm text-muted-foreground font-mono break-all">
-                        {selectedTransaction.blockchainIntent.mockTxHash}
+                        {selectedTransaction.blockchainIntent.mockTxHash && selectedTransaction.blockchainIntent.mockTxHash !== 'pending' 
+                          ? selectedTransaction.blockchainIntent.mockTxHash 
+                          : 'Waiting for blockchain...'}
                       </p>
                     </div>
                     <div>

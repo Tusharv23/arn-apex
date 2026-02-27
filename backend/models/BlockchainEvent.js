@@ -10,19 +10,34 @@ module.exports = (sequelize) => {
     transactionIntentId: {
       type: DataTypes.UUID,
       allowNull: false,
+      field: 'transaction_intent_id',
       references: {
-        model: 'TransactionIntents',
+        model: 'transaction_intents',
         key: 'id'
       }
     },
     eventType: {
       type: DataTypes.STRING,
-      allowNull: false
+      allowNull: false,
+      field: 'event_type'
     },
     processed: {
       type: DataTypes.BOOLEAN,
       defaultValue: false
+    },
+    createdAt: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+      field: 'created_at'
+    },
+    updatedAt: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW,
+      field: 'updated_at'
     }
+  }, {
+    tableName: 'blockchain_events',
+    timestamps: true
   });
 
   return BlockchainEvent;
