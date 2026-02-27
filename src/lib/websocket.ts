@@ -119,6 +119,19 @@ class WebSocketManager {
   private handleMessage(message: any): void {
     const { type, action, data } = message;
 
+    // Handle TRANSACTION_UPDATE messages
+    if (type === 'TRANSACTION_UPDATE') {
+      const handlers = this.eventHandlers['TRANSACTION_UPDATE'] || [];
+      handlers.forEach((handler) => {
+        try {
+          handler(data);
+        } catch (error) {
+          console.error(`Error in WebSocket handler for TRANSACTION_UPDATE:`, error);
+        }
+      });
+      return;
+    }
+
     // Emit to all handlers for this action
     if (this.eventHandlers[action]) {
       this.eventHandlers[action].forEach((handler) => {

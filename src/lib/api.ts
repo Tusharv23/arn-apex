@@ -37,6 +37,7 @@ api.interceptors.request.use(
 // Response interceptor
 api.interceptors.response.use(
   (response) => {
+    // Return the full response data (which includes success, data, etc.)
     return response.data;
   },
   (error) => {
@@ -80,6 +81,10 @@ export const apiEndpoints = {
       api.post(`/defi/yield-farming/${id}/stake`, data),
     getUserPortfolio: (userId: string) =>
       api.get(`/defi/user/${userId}/portfolio`),
+    stake: (poolId: string, data: any) =>
+      api.post(`/defi/pools/${poolId}/stake`, data),
+    claim: (poolId: string, data: any) =>
+      api.post(`/defi/pools/${poolId}/claim`, data),
   },
 
   // NFT
@@ -134,6 +139,9 @@ export const apiEndpoints = {
     getUserProfile: (id: string) => api.get(`/user/${id}/profile`),
     updateUserProfile: (id: string, data: any) =>
       api.put(`/user/${id}/profile`, data),
+    getTransactions: (id: string) => api.get(`/user/${id}/transactions`),
+    getTransactionIntents: (id: string) => api.get(`/user/${id}/transaction-intents`),
+    getTransactionIntent: (intentId: string) => api.get(`/user/transaction-intents/${intentId}`),
     getUserTransactions: (id: string) => api.get(`/user/${id}/transactions`),
     getUserPortfolio: (id: string) => api.get(`/user/${id}/portfolio`),
     getUserAchievements: (id: string) => api.get(`/user/${id}/achievements`),

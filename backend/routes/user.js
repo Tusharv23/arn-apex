@@ -5,6 +5,7 @@ const {
   updateUser,
   getTransactions,
 } = require("../data/mockData.js");
+const { TransactionIntent } = require("../db/postgres");
 
 const router = express.Router();
 
@@ -212,10 +213,10 @@ router.put("/:id/profile", (req, res) => {
   }
 });
 
-// Get user's transaction history
+// Get user's business transactions (existing functionality)
 router.get("/:id/transactions", (req, res) => {
   try {
-    const { type, limit = 50, offset = 0 } = req.query;
+    const { type, limit = 50, offset = 0, status } = req.query;
 
     let transactions = getTransactions().filter(
       (tx) => tx.userId === req.params.id
@@ -224,6 +225,11 @@ router.get("/:id/transactions", (req, res) => {
     // Filter by type
     if (type) {
       transactions = transactions.filter((tx) => tx.type === type);
+    }
+
+    // Filter by status
+    if (status) {
+      transactions = transactions.filter((tx) => tx.status === status);
     }
 
     // Sort by timestamp (newest first)
@@ -245,7 +251,7 @@ router.get("/:id/transactions", (req, res) => {
         offset: parseInt(offset),
         hasMore: parseInt(offset) + parseInt(limit) < transactions.length,
       },
-      filters: { type },
+      filters: { type, status },
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
@@ -253,6 +259,66 @@ router.get("/:id/transactions", (req, res) => {
       success: false,
       error: "Failed to fetch transaction history",
       message: error.message,
+    });
+  }
+});
+
+// Get user's transaction intents (blockchain layer)
+router.get("/:id/transaction-intents", async (req, res) => {
+  try {
+    const userId = req.params.id;
+    const { limit = 50, offset = 0, status } = req.query;
+
+    const whereClause = { userId };
+    if (status) {
+      whereClause.status = status;
+    }
+
+    const intents = await TransactionIntent.findAndCountAll({
+      where: whereClause,
+      limit: parseInt(limit),
+      offset: parseInt(offset),
+      order: [["createdAt", "DESC"]],
+    });
+
+    res.json({
+      success: true,
+      data: intents.rows,
+      total: intents.count,
+      pagination: {
+        limit: parseInt(limit),
+        offset: parseInt(offset),
+        hasMore: intents.count > parseInt(offset) + parseInt(limit),
+      },
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message,
+    });
+  }
+});
+
+// Get transaction intent by ID
+router.get("/transaction-intents/:intentId", async (req, res) => {
+  try {
+    const intent = await TransactionIntent.findByPk(req.params.intentId);
+    
+    if (!intent) {
+      return res.status(404).json({
+        success: false,
+        error: 'Transaction intent not found',
+      });
+    }
+
+    res.json({
+      success: true,
+      data: intent,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message,
     });
   }
 });

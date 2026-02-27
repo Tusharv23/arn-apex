@@ -13,6 +13,7 @@ const Whitepaper = lazy(() => import("@/pages/Whitepaper"));
 const AboutUs = lazy(() => import("@/pages/AboutUs"));
 const Contact = lazy(() => import("@/pages/Contact"));
 const Trading = lazy(() => import("@/pages/Trading"));
+const Transactions = lazy(() => import("@/pages/Transactions"));
 const NotFound = lazy(() => import("@/pages/NotFound"));
 
 function PageLoader() {
@@ -36,6 +37,7 @@ export const routePaths = {
   about: "/about",
   contact: "/contact",
   trading: "/trading",
+  transactions: "/transactions/:userId",
 } as const;
 
 export const routes: RouteObject[] = [
@@ -132,6 +134,14 @@ export const routes: RouteObject[] = [
     element: (
       <Suspense fallback={<PageLoader />}>
         <Trading />
+      </Suspense>
+    ),
+  },
+  {
+    path: "/transactions/:userId",
+    element: (
+      <Suspense fallback={<PageLoader />}>
+        <Transactions />
       </Suspense>
     ),
   },

@@ -1,9 +1,10 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ArrowDownUp, TrendingUp, Wallet, Settings, Sparkles, Laptop, ArrowUpRight, Globe, PieChart } from "lucide-react";
+import { ArrowDownUp, TrendingUp, Wallet, Settings, Sparkles, Laptop, ArrowUpRight, Globe, PieChart, History } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -18,6 +19,7 @@ import {
 } from "recharts";
 
 const DeFiDashboard = () => {
+  const navigate = useNavigate();
   const [amount, setAmount] = useState("");
   const [priceData, setPriceData] = useState<{ time: string; value: number }[]>([]);
   const [currentPrice, setCurrentPrice] = useState(0.4521);
@@ -98,6 +100,14 @@ const DeFiDashboard = () => {
               <div className="text-[10px] text-muted-foreground font-mono uppercase">24h PNL</div>
               <div className="text-xl font-bold font-mono text-green-400">+$1,240.20</div>
             </Card>
+            <Button
+              onClick={() => navigate('/transactions/user_001')}
+              variant="outline"
+              className="px-4 py-2 bg-card/50 border-white/5 backdrop-blur hover:bg-card/70 flex items-center gap-2"
+            >
+              <History size={16} />
+              Transactions
+            </Button>
           </motion.div>
         </div>
 

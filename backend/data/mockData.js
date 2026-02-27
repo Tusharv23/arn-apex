@@ -415,6 +415,100 @@ const initializeMockData = () => {
         tokens: { arnapex: 500, eth: 0.5 },
       },
     },
+    {
+      id: "tx_003",
+      type: "nft_purchase",
+      userId: "user_001",
+      amount: 350,
+      status: "completed",
+      timestamp: "2024-01-14T15:20:00Z",
+      metadata: {
+        nftId: "nft_001",
+        nftName: "Warrior #001",
+      },
+    },
+    {
+      id: "tx_004",
+      type: "stake",
+      userId: "user_001",
+      amount: 1500,
+      status: "pending",
+      timestamp: "2024-01-16T09:45:00Z",
+      metadata: {
+        poolId: "pool_001",
+        poolName: "FROZ Staking",
+      },
+    },
+  ];
+
+  // Transaction Intents (Blockchain layer)
+  mockData.transactionIntents = [
+    {
+      id: "intent_001",
+      userId: "user_001",
+      businessTransactionId: "tx_001",
+      intentType: "TRANSFER_REWARD",
+      status: "CONFIRMED",
+      mockTxHash: "0x1a2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890",
+      metadata: {
+        gameTitle: "Crypto Warriors",
+        rewardAmount: 250,
+        blockNumber: 18945672,
+        gasUsed: 21000,
+      },
+      createdAt: "2024-01-15T10:30:00Z",
+      updatedAt: "2024-01-15T10:32:15Z",
+    },
+    {
+      id: "intent_002",
+      userId: "user_002",
+      businessTransactionId: "tx_002",
+      intentType: "ADD_LIQUIDITY",
+      status: "CONFIRMED",
+      mockTxHash: "0x2b3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890ab",
+      metadata: {
+        poolName: "ARNAPEZ-ETH",
+        token0Amount: 500,
+        token1Amount: 0.5,
+        blockNumber: 18945680,
+        gasUsed: 85000,
+      },
+      createdAt: "2024-01-15T11:15:00Z",
+      updatedAt: "2024-01-15T11:17:30Z",
+    },
+    {
+      id: "intent_003",
+      userId: "user_001",
+      businessTransactionId: "tx_003",
+      intentType: "TRANSFER_ITEM",
+      status: "CONFIRMED",
+      mockTxHash: "0x3c4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890abcd",
+      metadata: {
+        nftId: "nft_001",
+        nftName: "Warrior #001",
+        tokenId: "1",
+        contractAddress: "0x1234567890abcdef1234567890abcdef12345678",
+        blockNumber: 18945650,
+        gasUsed: 65000,
+      },
+      createdAt: "2024-01-14T15:20:00Z",
+      updatedAt: "2024-01-14T15:22:45Z",
+    },
+    {
+      id: "intent_004",
+      userId: "user_001",
+      businessTransactionId: "tx_004",
+      intentType: "STAKE",
+      status: "PENDING",
+      mockTxHash: "0x4d5e6f7890abcdef1234567890abcdef1234567890abcdef1234567890abcdef",
+      metadata: {
+        poolId: "pool_001",
+        stakeAmount: 1500,
+        estimatedGas: 45000,
+      },
+      createdAt: "2024-01-16T09:45:00Z",
+      updatedAt: "2024-01-16T09:45:00Z",
+    },
   ];
 };
 
@@ -429,6 +523,9 @@ const getGovernanceProposals = () => mockData.governanceProposals;
 const getMarketData = () => mockData.marketData;
 const getLeaderboards = () => mockData.leaderboards;
 const getTransactions = () => mockData.transactions;
+const getTransactionIntents = () => mockData.transactionIntents;
+const getTransactionIntentsByUserId = (userId) => 
+  mockData.transactionIntents.filter(intent => intent.userId === userId);
 
 // Specific data retrieval functions
 const getUserById = (id) => mockData.users.find((user) => user.id === id);
@@ -494,6 +591,8 @@ module.exports = {
   getMarketData,
   getLeaderboards,
   getTransactions,
+  getTransactionIntents,
+  getTransactionIntentsByUserId,
   getUserById,
   getGameById,
   getDefiPoolById,

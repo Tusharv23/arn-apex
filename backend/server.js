@@ -8,6 +8,12 @@ const { createServer } = require("http");
 const { WebSocketServer } = require("ws");
 const dotenv = require("dotenv");
 
+dotenv.config();
+
+// Import database connection
+const { sequelize } = require("./db/postgres");
+const MiniIndexer = require("./services/MiniIndexer");
+
 // Import routes
 const gamingRoutes = require("./routes/gameplay.js");
 const defiRoutes = require("./routes/defi.js");
@@ -21,8 +27,6 @@ const analyticsRoutes = require("./routes/ecosystem.js");
 const { setupWebSocketHandlers } = require("./websocket/handlers.js");
 
 const { initializeMockData } = require("./data/mockData.js");
-
-dotenv.config();
 
 const app = express();
 const server = createServer(app);
@@ -99,6 +103,15 @@ wss.on("connection", (ws, req) => {
   setupWebSocketHandlers(ws);
 });
 
+// Initialize Mini Indexer with WebSocket server
+let miniIndexer;
+try {
+  miniIndexer = new MiniIndexer(wss);
+  console.log("Mini Indexer initialized successfully");
+} catch (error) {
+  console.error("Failed to initialize Mini Indexer:", error);
+}
+
 // Error handling middleware
 app.use((err, req, res, next) => {
   console.error(err.stack);
@@ -121,10 +134,28 @@ app.use("*", (req, res) => {
 
 initializeMockData();
 
-// Start server
-server.listen(PORT, () => {
-  console.log("Success!");
-});
+// Database sync and server start
+async function startServer() {
+  try {
+    // Connect to PostgreSQL
+    await sequelize.authenticate();
+    console.log('PostgreSQL database connected successfully');
+    
+    // Sync database models
+    await sequelize.sync({ alter: true });
+    console.log('Database models synchronized');
+    
+    // Start server
+    server.listen(PORT, () => {
+      console.log("Success!");
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error);
+    process.exit(1);
+  }
+}
+
+startServer();
 
 // Graceful shutdown
 process.on("SIGTERM", () => {

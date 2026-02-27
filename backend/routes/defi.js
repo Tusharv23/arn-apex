@@ -464,4 +464,108 @@ router.get("/user/:userId/portfolio", (req, res) => {
   }
 });
 
+// New staking endpoint with transaction intent
+router.post('/pools/:id/stake', async (req, res) => {
+  try {
+    const { TransactionIntent } = require('../db/postgres');
+    const eventEmitter = require('../services/EventEmitter');
+    
+    const { userId, amount } = req.body;
+    const poolId = req.params.id;
+
+    // Generate business transaction ID
+    const businessTxId = `tx_${Date.now()}`;
+
+    // Create transaction intent
+    const intent = await TransactionIntent.create({
+      userId,
+      businessTransactionId: businessTxId,
+      intentType: 'STAKE',
+      status: 'PENDING',
+      mockTxHash: 'pending',
+      metadata: {
+        poolId,
+        amount,
+        type: 'stake'
+      }
+    });
+
+    // Emit mock blockchain event (async)
+    const mockTxHash = eventEmitter.emitTransactionEvent(
+      intent.id,
+      'STAKE',
+      userId
+    );
+
+    // Update intent with mock hash
+    await intent.update({ mockTxHash });
+
+    // Return immediately with pending status
+    res.json({
+      success: true,
+      data: {
+        transactionIntentId: intent.id,
+        businessTransactionId: businessTxId,
+        status: 'PENDING',
+        mockTxHash,
+        message: 'Staking transaction submitted'
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
+// Claim rewards endpoint
+router.post('/pools/:id/claim', async (req, res) => {
+  try {
+    const { TransactionIntent } = require('../db/postgres');
+    const eventEmitter = require('../services/EventEmitter');
+    
+    const { userId } = req.body;
+    const poolId = req.params.id;
+    
+    const businessTxId = `tx_${Date.now()}`;
+    
+    const intent = await TransactionIntent.create({
+      userId,
+      businessTransactionId: businessTxId,
+      intentType: 'CLAIM_REWARD',
+      status: 'PENDING',
+      mockTxHash: 'pending',
+      metadata: {
+        poolId,
+        type: 'claim_reward'
+      }
+    });
+
+    const mockTxHash = eventEmitter.emitTransactionEvent(
+      intent.id,
+      'CLAIM_REWARD',
+      userId
+    );
+
+    await intent.update({ mockTxHash });
+
+    res.json({
+      success: true,
+      data: {
+        transactionIntentId: intent.id,
+        businessTransactionId: businessTxId,
+        status: 'PENDING',
+        mockTxHash
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      error: error.message
+    });
+  }
+});
+
 module.exports = router;
+

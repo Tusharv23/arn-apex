@@ -250,9 +250,12 @@ router.post('/nfts/:id/list', (req, res) => {
   }
 });
 
-// Buy NFT
-router.post('/nfts/:id/buy', (req, res) => {
+// Buy NFT with Transaction Intent
+router.post('/nfts/:id/buy', async (req, res) => {
   try {
+    const { TransactionIntent } = require('../db/postgres');
+    const eventEmitter = require('../services/EventEmitter');
+    
     const { buyer, walletAddress, price } = req.body;
     
     if (!buyer || !walletAddress || !price) {
@@ -276,39 +279,57 @@ router.post('/nfts/:id/buy', (req, res) => {
         error: 'Cannot buy your own NFT'
       });
     }
-    
-    // Mock purchase
-    const purchase = {
-      transactionId: `tx_${Date.now()}`,
-      nftId: nft.id,
-      nftName: nft.name,
-      collection: nft.collection,
-      buyer,
-      seller: nft.owner,
-      price,
-      priceCurrency: nft.priceCurrency,
-      purchaseTime: new Date().toISOString(),
-      status: 'completed',
-      gasUsed: '0.008',
-      gasPrice: '25',
-      marketplaceFee: price * 0.025, // 2.5% fee
-      creatorRoyalty: price * 0.075 // 7.5% royalty
-    };
-    
-    // Add transaction to history
-    addTransaction({
-      type: 'buy_nft',
-      nftId: nft.id,
+
+    // Generate business transaction ID
+    const businessTxId = `tx_${Date.now()}`;
+
+    // Create transaction intent for NFT purchase
+    const intent = await TransactionIntent.create({
       userId: buyer,
-      amount: price,
-      status: 'success'
+      businessTransactionId: businessTxId,
+      intentType: 'TRANSFER_ITEM',
+      status: 'PENDING',
+      mockTxHash: 'pending',
+      metadata: {
+        nftId: nft.id,
+        nftName: nft.name,
+        collection: nft.collection,
+        seller: nft.owner,
+        price,
+        priceCurrency: nft.priceCurrency,
+        type: 'buy_nft',
+        marketplaceFee: price * 0.025,
+        creatorRoyalty: price * 0.075
+      }
     });
-    
+
+    // Emit mock blockchain event (async)
+    const mockTxHash = eventEmitter.emitTransactionEvent(
+      intent.id,
+      'TRANSFER_ITEM',
+      buyer
+    );
+
+    // Update intent with mock hash
+    await intent.update({ mockTxHash });
+
+    // Return immediately with pending status
     res.json({
       success: true,
-      data: purchase,
-      message: `Successfully purchased ${nft.name} for ${price} ${nft.priceCurrency}`,
-      timestamp: new Date().toISOString()
+      data: {
+        transactionIntentId: intent.id,
+        businessTransactionId: businessTxId,
+        status: 'PENDING',
+        mockTxHash,
+        nft: {
+          id: nft.id,
+          name: nft.name,
+          collection: nft.collection,
+          price,
+          priceCurrency: nft.priceCurrency
+        },
+        message: `NFT purchase transaction submitted for ${nft.name}`
+      }
     });
   } catch (error) {
     res.status(500).json({
@@ -447,9 +468,12 @@ router.post('/collections', (req, res) => {
   }
 });
 
-// Mint NFT
-router.post('/mint', (req, res) => {
+// Mint NFT with Transaction Intent
+router.post('/mint', async (req, res) => {
   try {
+    const { TransactionIntent } = require('../db/postgres');
+    const eventEmitter = require('../services/EventEmitter');
+    
     const { 
       name, 
       description, 
@@ -466,43 +490,48 @@ router.post('/mint', (req, res) => {
         error: 'Missing required fields'
       });
     }
-    
-    // Mock NFT minting
-    const newNFT = {
-      id: `nft_${Date.now()}`,
-      name,
-      description,
-      collection,
-      image: image || '🎨',
-      price: 0,
-      priceCurrency: 'ETH',
-      seller: creator,
-      owner: creator,
-      rarity: 'Common',
-      level: 1,
-      attributes: attributes || {},
-      blockchain: 'Ethereum',
-      tokenId: Date.now().toString(),
-      contractAddress: '0xNewNFT123',
-      mintDate: new Date().toISOString(),
-      lastSold: null,
-      lastSoldPrice: null
-    };
-    
-    // Add transaction to history
-    addTransaction({
-      type: 'mint_nft',
+
+    const businessTxId = `tx_${Date.now()}`;
+
+    // Create transaction intent for NFT minting
+    const intent = await TransactionIntent.create({
       userId: creator,
-      nftName: name,
-      collection,
-      status: 'success'
+      businessTransactionId: businessTxId,
+      intentType: 'MINT_ITEM',
+      status: 'PENDING',
+      mockTxHash: 'pending',
+      metadata: {
+        name,
+        description,
+        collection,
+        attributes: attributes || {},
+        image: image || '🎨',
+        type: 'mint_nft'
+      }
     });
-    
+
+    const mockTxHash = eventEmitter.emitTransactionEvent(
+      intent.id,
+      'MINT_ITEM',
+      creator
+    );
+
+    await intent.update({ mockTxHash });
+
     res.json({
       success: true,
-      data: newNFT,
-      message: `Successfully minted NFT: ${name}`,
-      timestamp: new Date().toISOString()
+      data: {
+        transactionIntentId: intent.id,
+        businessTransactionId: businessTxId,
+        status: 'PENDING',
+        mockTxHash,
+        nft: {
+          name,
+          collection,
+          creator
+        },
+        message: `NFT minting transaction submitted for ${name}`
+      }
     });
   } catch (error) {
     res.status(500).json({
