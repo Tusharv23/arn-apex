@@ -92,6 +92,8 @@ class MiniIndexer {
       data: { transactionId: businessTransactionId, status }
     });
 
+    console.log('📡 Broadcasting TRANSACTION_UPDATE:', message);
+
     this.wss.clients.forEach(client => {
       if (client.readyState === WebSocket.OPEN) {
         client.send(message);
@@ -104,6 +106,8 @@ class MiniIndexer {
       type: 'TRANSACTION_HASH_UPDATE',
       data: { transactionIntentId, mockTxHash }
     });
+
+    console.log('📡 Broadcasting TRANSACTION_HASH_UPDATE:', message);
 
     this.wss.clients.forEach(client => {
       if (client.readyState === WebSocket.OPEN) {

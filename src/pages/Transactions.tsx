@@ -44,8 +44,14 @@ export default function Transactions() {
     return type.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   };
 
-  const formatAmount = (amount: number, currency: string = 'ARNX') => {
-    return `${amount.toLocaleString()} ${currency}`;
+  const formatAmount = (tx: any) => {
+    // For swap transactions, show the input token and amount
+    if (tx.type === 'swap' && tx.metadata) {
+      const { tokenIn, amountIn } = tx.metadata;
+      return `${amountIn?.toLocaleString() || tx.amount?.toLocaleString()} ${tokenIn || 'ARNX'}`;
+    }
+    // For other transactions, use amount field
+    return `${tx.amount?.toLocaleString() || 0} ARNX`;
   };
 
   // Merge business transactions with their blockchain intents
@@ -132,7 +138,7 @@ export default function Transactions() {
                       <div className="flex items-center gap-3">
                         <div className="text-right">
                           {tx.amount && (
-                            <p className="font-medium">{formatAmount(tx.amount)}</p>
+                            <p className="font-medium">{formatAmount(tx)}</p>
                           )}
                           {getStatusBadge(tx.status)}
                         </div>
@@ -197,7 +203,7 @@ export default function Transactions() {
                       <div className="col-span-2">
                         <label className="text-sm font-medium">Amount</label>
                         <p className="text-sm text-muted-foreground">
-                          {formatAmount(selectedTransaction.amount)}
+                          {formatAmount(selectedTransaction)}
                         </p>
                       </div>
                     )}

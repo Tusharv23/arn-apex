@@ -4,6 +4,8 @@ import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useToast } from "@/hooks/use-toast";
+import { useTransactions } from "@/hooks/useTransactions";
 import { ArrowDownUp, TrendingUp, Wallet, Settings, Sparkles, Laptop, ArrowUpRight, Globe, PieChart, History } from "lucide-react";
 import {
   AreaChart,
@@ -20,9 +22,71 @@ import {
 
 const DeFiDashboard = () => {
   const navigate = useNavigate();
+  const { toast } = useToast();
+  const { submitSwapTransaction } = useTransactions('user_001');
+  
   const [amount, setAmount] = useState("");
+  const [loading, setLoading] = useState(false);
   const [priceData, setPriceData] = useState<{ time: string; value: number }[]>([]);
   const [currentPrice, setCurrentPrice] = useState(0.4521);
+
+  // Token configuration
+  const tokenIn = "ETH";
+  const tokenOut = "FROZ";
+  const exchangeRate = 4500; // 1 ETH = 4500 FROZ
+
+  // Handle swap transaction
+  const handleSwap = async () => {
+    // Validation
+    if (!amount || amount.trim() === "") {
+      toast({
+        title: "Validation Error",
+        description: "Please enter an amount",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const parsedAmount = parseFloat(amount);
+    if (isNaN(parsedAmount)) {
+      toast({
+        title: "Validation Error",
+        description: "Invalid amount format",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (parsedAmount <= 0) {
+      toast({
+        title: "Validation Error",
+        description: "Amount must be greater than 0",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const result = await submitSwapTransaction(tokenIn, tokenOut, parsedAmount);
+      
+      toast({
+        title: "Swap Initiated",
+        description: `Swapping ${parsedAmount} ${tokenIn} for ~${(parsedAmount * exchangeRate * 0.997).toFixed(2)} ${tokenOut}`,
+      });
+
+      // Clear input after successful submission
+      setAmount("");
+    } catch (error) {
+      toast({
+        title: "Swap Failed",
+        description: error instanceof Error ? error.message : "Failed to initiate swap",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // Simulate live data feed
   useEffect(() => {
@@ -183,9 +247,16 @@ const DeFiDashboard = () => {
                     <span>Max: 2.5</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <input type="text" placeholder="0.0" className="bg-transparent border-none text-xl font-bold w-1/2 focus:outline-none" value={amount} onChange={e => setAmount(e.target.value)} />
+                    <input 
+                      type="text" 
+                      placeholder="0.0" 
+                      className="bg-transparent border-none text-xl font-bold w-1/2 focus:outline-none" 
+                      value={amount} 
+                      onChange={e => setAmount(e.target.value)}
+                      disabled={loading}
+                    />
                     <div className="flex items-center gap-2 bg-white/5 px-2 py-1 rounded-md text-sm cursor-pointer hover:bg-white/10">
-                      <div className="w-4 h-4 rounded-full bg-blue-500" /> ETH
+                      <div className="w-4 h-4 rounded-full bg-blue-500" /> {tokenIn}
                     </div>
                   </div>
                 </div>
@@ -202,16 +273,27 @@ const DeFiDashboard = () => {
                     <span>~ $0.00</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <input type="text" placeholder="0.0" className="bg-transparent border-none text-xl font-bold w-1/2 focus:outline-none" readOnly value={amount ? (parseFloat(amount) * 4500).toFixed(2) : ""} />
+                    <input 
+                      type="text" 
+                      placeholder="0.0" 
+                      className="bg-transparent border-none text-xl font-bold w-1/2 focus:outline-none" 
+                      readOnly 
+                      value={amount ? (parseFloat(amount) * exchangeRate * 0.997).toFixed(2) : ""}
+                      disabled={loading}
+                    />
                     <div className="flex items-center gap-2 bg-white/5 px-2 py-1 rounded-md text-sm cursor-pointer hover:bg-white/10">
-                      <div className="w-4 h-4 rounded-full bg-purple-500" /> FROZ
+                      <div className="w-4 h-4 rounded-full bg-purple-500" /> {tokenOut}
                     </div>
                   </div>
                 </div>
               </div>
 
-              <Button className="w-full mt-4 bg-primary hover:bg-primary/90 font-bold shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:shadow-[0_0_30px_rgba(168,85,247,0.5)] transition-all">
-                INITIATE SWAP
+              <Button 
+                className="w-full mt-4 bg-primary hover:bg-primary/90 font-bold shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:shadow-[0_0_30px_rgba(168,85,247,0.5)] transition-all"
+                onClick={handleSwap}
+                disabled={loading || !amount || parseFloat(amount) <= 0}
+              >
+                {loading ? "PROCESSING..." : "INITIATE SWAP"}
               </Button>
             </Card>
           </motion.div>

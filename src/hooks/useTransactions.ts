@@ -80,6 +80,7 @@ export function useTransactions(userId: string) {
   const setupWebSocketListener = () => {
     // Listen for transaction status updates
     const unsubscribe1 = wsManager.subscribe('TRANSACTION_UPDATE', (data: any) => {
+      console.log('📨 Received TRANSACTION_UPDATE:', data);
       const { transactionId, status } = data;
       
       setBusinessTransactions(prev => 
@@ -101,6 +102,7 @@ export function useTransactions(userId: string) {
 
     // Listen for transaction hash updates
     const unsubscribe2 = wsManager.subscribe('TRANSACTION_HASH_UPDATE', (data: any) => {
+      console.log('📨 Received TRANSACTION_HASH_UPDATE:', data);
       const { transactionIntentId, mockTxHash } = data;
       
       setTransactionIntents(prev => 
@@ -205,6 +207,49 @@ export function useTransactions(userId: string) {
     }
   };
 
+  const submitSwapTransaction = async (tokenIn: string, tokenOut: string, amountIn: number) => {
+    try {
+      const response = await apiEndpoints.defi.swap({
+        userId,
+        tokenIn,
+        tokenOut,
+        amountIn,
+        slippage: 1
+      });
+      
+      if (response.success) {
+        const newTx: Transaction = {
+          id: response.data.transactionId,
+          type: 'swap',
+          userId,
+          amount: amountIn,
+          status: response.data.status,
+          timestamp: new Date().toISOString(),
+          metadata: response.data.swapDetails
+        };
+        
+        const newIntent: TransactionIntent = {
+          id: response.data.transactionIntentId,
+          userId,
+          businessTransactionId: response.data.transactionId,
+          intentType: 'SWAP',
+          status: 'PENDING',
+          mockTxHash: null as any,
+          metadata: response.data.swapDetails,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        
+        setBusinessTransactions(prev => [newTx, ...prev]);
+        setTransactionIntents(prev => [newIntent, ...prev]);
+      }
+      
+      return response.data;
+    } catch (err) {
+      throw new Error(err instanceof Error ? err.message : 'Failed to submit swap transaction');
+    }
+  };
+
   return {
     businessTransactions,
     transactionIntents,
@@ -213,6 +258,7 @@ export function useTransactions(userId: string) {
     submitStakeTransaction,
     submitNFTPurchase,
     submitNFTMint,
+    submitSwapTransaction,
     refetch: loadTransactions
   };
 }

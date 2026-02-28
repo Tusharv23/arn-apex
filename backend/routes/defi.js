@@ -227,60 +227,120 @@ router.post("/pools/:id/remove-liquidity", (req, res) => {
   }
 });
 
-// Swap tokens
-router.post("/swap", (req, res) => {
+// Swap tokens - Integrated with TransactionService
+router.post("/swap", async (req, res) => {
   try {
+    const TransactionService = require('../services/TransactionService');
+    const eventEmitter = require('../services/EventEmitter');
+    
     const {
       userId,
       tokenIn,
       tokenOut,
       amountIn,
       amountOutMin,
-      walletAddress,
       slippage,
     } = req.body;
 
-    if (!userId || !tokenIn || !tokenOut || !amountIn || !walletAddress) {
+    // Input validation
+    if (!userId || !tokenIn || !tokenOut || !amountIn) {
       return res.status(400).json({
         success: false,
         error: "Missing required fields",
+        message: "userId, tokenIn, tokenOut, and amountIn are required"
       });
     }
 
-    // Mock swap execution
-    const swapResult = {
-      transactionId: `tx_${Date.now()}`,
-      userId,
-      walletAddress,
-      tokenIn,
-      tokenOut,
-      amountIn,
-      amountOut: amountIn * 0.997, // 0.3% fee
-      amountOutMin: amountOutMin || amountIn * 0.99,
-      slippage: slippage || 1,
-      priceImpact: 0.15,
-      fee: amountIn * 0.003,
-      timestamp: new Date().toISOString(),
-      status: "completed",
-      gasUsed: "0.005",
-      gasPrice: "25",
+    // Validate amount
+    const parsedAmount = parseFloat(amountIn);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid amount",
+        message: "Amount must be a positive number"
+      });
+    }
+
+    // Prevent same token swap
+    if (tokenIn === tokenOut) {
+      return res.status(400).json({
+        success: false,
+        error: "Invalid swap",
+        message: "Cannot swap same token"
+      });
+    }
+
+    // Exchange rates (TODO: Replace with price oracle in Phase 2)
+    const EXCHANGE_RATES = {
+      'ETH/FROZ': 4500,
+      'FROZ/ETH': 1/4500,
+      'ETH/USDT': 2000,
+      'USDT/ETH': 1/2000,
+      'FROZ/USDT': 0.45,
+      'USDT/FROZ': 1/0.45
     };
 
-    // Add transaction to history
-    addTransaction({
-      type: "swap",
-      userId,
-      tokenIn,
-      tokenOut,
-      amountIn,
-      amountOut: swapResult.amountOut,
-      status: "success",
-    });
+    const pairKey = `${tokenIn}/${tokenOut}`;
+    const exchangeRate = EXCHANGE_RATES[pairKey];
+    
+    if (!exchangeRate) {
+      return res.status(400).json({
+        success: false,
+        error: "Unsupported token pair",
+        message: `Exchange rate not available for ${pairKey}`
+      });
+    }
+
+    // Calculate swap details with proper exchange rate
+    const amountOut = (parsedAmount * exchangeRate) * 0.997; // 0.3% fee
+    const calculatedSlippage = slippage || 1;
+    const priceImpact = 0.15;
+    const fee = parsedAmount * 0.003;
+
+    // Create business transaction and blockchain intent
+    const { businessTransaction, transactionIntent } = 
+      await TransactionService.createTransaction({
+        userId,
+        type: 'swap',
+        amount: parsedAmount,
+        metadata: {
+          tokenIn,
+          tokenOut,
+          amountIn: parsedAmount,
+          amountOut,
+          amountOutMin: amountOutMin || amountOut * 0.99,
+          slippage: calculatedSlippage,
+          priceImpact,
+          fee,
+          exchangeRate
+        }
+      });
+
+    // Emit blockchain event for MiniIndexer to process
+    eventEmitter.emitTransactionEvent(
+      transactionIntent.id,
+      'SWAP',
+      userId
+    );
 
     res.json({
       success: true,
-      data: swapResult,
-      message: `Successfully swapped ${amountIn} ${tokenIn} for ${swapResult.amountOut} ${tokenOut}`,
+      data: {
+        transactionId: businessTransaction.id,
+        transactionIntentId: transactionIntent.id,
+        status: businessTransaction.status,
+        message: `Swap transaction submitted to blockchain`,
+        swapDetails: {
+          tokenIn,
+          tokenOut,
+          amountIn: parsedAmount,
+          estimatedAmountOut: amountOut,
+          slippage: calculatedSlippage,
+          priceImpact,
+          fee,
+          exchangeRate
+        }
+      },
       timestamp: new Date().toISOString(),
     });
   } catch (error) {
