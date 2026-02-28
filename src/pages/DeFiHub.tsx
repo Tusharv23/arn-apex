@@ -12,6 +12,9 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Input } from "@/components/ui/input";
+import { useStaking } from "@/hooks/useStaking";
+import { useToast } from "@/hooks/use-toast";
 import {
   Coins,
   TrendingUp,
@@ -29,6 +32,11 @@ export default function DeFiHub() {
   const [showStaking, setShowStaking] = useState(false);
   const [showLiquidity, setShowLiquidity] = useState(false);
   const [selectedPool, setSelectedPool] = useState<string | null>(null);
+  const [stakeAmount, setStakeAmount] = useState<Record<string, string>>({});
+  const { stakeTokens, loading } = useStaking();
+  const { toast } = useToast();
+  
+  const userId = "user_001";
 
   const stakingPools = [
     { id: "froz", token: "FROZ", apy: "45%", tvl: "$2.4M", rewards: "FROZ", lockPeriod: "None" },
@@ -36,6 +44,25 @@ export default function DeFiHub() {
     { id: "froz-usdt", token: "FROZ-USDT LP", apy: "85%", tvl: "$3.1M", rewards: "FROZ + Fees", lockPeriod: "None" },
     { id: "locked", token: "Locked FROZ", apy: "200%", tvl: "$890K", rewards: "FROZ + NFTs", lockPeriod: "90 days" },
   ];
+
+  const handleStake = async (poolId: string) => {
+    const amount = parseFloat(stakeAmount[poolId] || "0");
+    if (!amount || amount <= 0) {
+      toast({
+        title: "Invalid Amount",
+        description: "Please enter a valid staking amount",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      await stakeTokens(poolId, amount, userId);
+      setStakeAmount({ ...stakeAmount, [poolId]: "" });
+    } catch (error) {
+      console.error('Staking error:', error);
+    }
+  };
 
   const tradingPairs = [
     { pair: "FROZ/USDT", price: "$0.4521", change: "+5.2%", volume: "$1.24M", positive: true },
@@ -142,8 +169,22 @@ export default function DeFiHub() {
                           <Badge className="shrink-0 text-primary bg-primary/10 border-primary/30">
                             {pool.apy} APY
                           </Badge>
-                          <Button size="sm" variant="outline" className="shrink-0">
-                            Stake
+                          <Input
+                            type="number"
+                            placeholder="Amount"
+                            value={stakeAmount[pool.id] || ""}
+                            onChange={(e) => setStakeAmount({ ...stakeAmount, [pool.id]: e.target.value })}
+                            className="w-32 shrink-0"
+                            disabled={loading}
+                          />
+                          <Button 
+                            size="sm" 
+                            variant="outline" 
+                            className="shrink-0"
+                            onClick={() => handleStake(pool.id)}
+                            disabled={loading}
+                          >
+                            {loading ? "Staking..." : "Stake"}
                           </Button>
                         </div>
                       ))}

@@ -14,11 +14,12 @@ interface Transaction {
 
 interface TransactionIntent {
   id: string;
-  userId: string;
   businessTransactionId: string;
   intentType: string;
   status: 'PENDING' | 'CONFIRMED' | 'FAILED';
   mockTxHash: string;
+  blockNumber?: number;
+  gasUsed?: string;
   metadata: any;
   createdAt: string;
   updatedAt: string;
@@ -57,11 +58,12 @@ export function useTransactions(userId: string) {
           .filter((tx: any) => tx.intent)
           .map((tx: any) => ({
             id: tx.intent.id,
-            userId: tx.userId,
             businessTransactionId: tx.id,
             intentType: tx.type.toUpperCase(),
             status: tx.intent.status,
             mockTxHash: tx.intent.mockTxHash,
+            blockNumber: tx.intent.blockNumber,
+            gasUsed: tx.intent.gasUsed,
             metadata: tx.intent.metadata || tx.metadata,
             createdAt: tx.intent.createdAt || tx.createdAt,
             updatedAt: tx.intent.updatedAt || tx.updatedAt
@@ -137,7 +139,6 @@ export function useTransactions(userId: string) {
         
         const newIntent: TransactionIntent = {
           id: response.data.transactionIntentId,
-          userId,
           businessTransactionId: response.data.transactionId,
           intentType: 'STAKE',
           status: 'PENDING',
@@ -167,7 +168,6 @@ export function useTransactions(userId: string) {
       
       const newIntent: TransactionIntent = {
         id: response.data.transactionIntentId,
-        userId,
         businessTransactionId: response.data.businessTransactionId,
         intentType: 'TRANSFER_ITEM',
         status: 'PENDING',
@@ -190,7 +190,6 @@ export function useTransactions(userId: string) {
       
       const newIntent: TransactionIntent = {
         id: response.data.transactionIntentId,
-        userId,
         businessTransactionId: response.data.businessTransactionId,
         intentType: 'MINT_ITEM',
         status: 'PENDING',
@@ -230,7 +229,6 @@ export function useTransactions(userId: string) {
         
         const newIntent: TransactionIntent = {
           id: response.data.transactionIntentId,
-          userId,
           businessTransactionId: response.data.transactionId,
           intentType: 'SWAP',
           status: 'PENDING',

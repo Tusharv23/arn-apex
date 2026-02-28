@@ -48,10 +48,11 @@ export default function Transactions() {
     // For swap transactions, show the input token and amount
     if (tx.type === 'swap' && tx.metadata) {
       const { tokenIn, amountIn } = tx.metadata;
-      return `${amountIn?.toLocaleString() || tx.amount?.toLocaleString()} ${tokenIn || 'ARNX'}`;
+      const amount = amountIn ?? tx.amount ?? 0;
+      return `${Number(amount).toLocaleString()} ${tokenIn || 'ARNX'}`;
     }
     // For other transactions, use amount field
-    return `${tx.amount?.toLocaleString() || 0} ARNX`;
+    return `${Number(tx.amount ?? 0).toLocaleString()} ARNX`;
   };
 
   // Merge business transactions with their blockchain intents
@@ -115,7 +116,6 @@ export default function Transactions() {
                   >
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-4 flex-1">
-                        {getStatusIcon(tx.status)}
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <p className="font-medium">{formatTransactionType(tx.type)}</p>
@@ -140,7 +140,7 @@ export default function Transactions() {
                           {tx.amount && (
                             <p className="font-medium">{formatAmount(tx)}</p>
                           )}
-                          {getStatusBadge(tx.status)}
+                          {tx.blockchainIntent && getStatusBadge(tx.blockchainIntent.status)}
                         </div>
                         {tx.blockchainIntent && (
                           <ChevronRight className="h-5 w-5 text-muted-foreground" />
@@ -190,7 +190,7 @@ export default function Transactions() {
                     <div>
                       <label className="text-sm font-medium">Status</label>
                       <div className="mt-1">
-                        {getStatusBadge(selectedTransaction.status)}
+                        {selectedTransaction.blockchainIntent && getStatusBadge(selectedTransaction.blockchainIntent.status)}
                       </div>
                     </div>
                     <div>

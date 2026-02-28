@@ -270,7 +270,6 @@ router.post("/swap", async (req, res) => {
       });
     }
 
-    // Exchange rates (TODO: Replace with price oracle in Phase 2)
     const EXCHANGE_RATES = {
       'ETH/FROZ': 4500,
       'FROZ/ETH': 1/4500,

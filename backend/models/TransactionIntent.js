@@ -36,6 +36,16 @@ module.exports = (sequelize) => {
       allowNull: true,
       field: 'mock_tx_hash'
     },
+    blockNumber: {
+      type: DataTypes.INTEGER,
+      allowNull: true,
+      field: 'block_number'
+    },
+    gasUsed: {
+      type: DataTypes.STRING(50),
+      allowNull: true,
+      field: 'gas_used'
+    },
     metadata: {
       type: DataTypes.JSONB,
       allowNull: true
@@ -55,8 +65,8 @@ module.exports = (sequelize) => {
     timestamps: true,
     indexes: [
       { fields: ['business_transaction_id'] },
-      { fields: ['user_id'] },
-      { fields: ['status'] }
+      { fields: ['status'] },
+      { fields: ['mock_tx_hash'] }
     ]
   });
 

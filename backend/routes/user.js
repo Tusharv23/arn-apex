@@ -256,6 +256,7 @@ router.get("/:id/transaction-intents", async (req, res) => {
   try {
     const userId = req.params.id;
     const { limit = 50, offset = 0, status } = req.query;
+    const { BusinessTransaction } = require('../db/postgres');
 
     const whereClause = { userId };
     if (status) {
@@ -263,7 +264,12 @@ router.get("/:id/transaction-intents", async (req, res) => {
     }
 
     const intents = await TransactionIntent.findAndCountAll({
-      where: whereClause,
+      include: [{
+        model: BusinessTransaction,
+        as: 'businessTransaction',
+        where: { userId },
+        attributes: ['userId']
+      }],
       limit: parseInt(limit),
       offset: parseInt(offset),
       order: [["createdAt", "DESC"]],

@@ -145,8 +145,64 @@ const initializeMockData = () => {
     },
   ];
 
-  // DeFi Pools
-  mockData.defiPools = [
+// Add to initializeMockData function
+mockData.defiPools = [
+  {
+    id: "froz",
+    name: "FROZ Staking",
+    pair: "FROZ",
+    token0: "FROZ",
+    token1: null,
+    tvl: 2400000,
+    volume24h: 0,
+    volume7d: 0,
+    apy: 45,
+    fees24h: 0,
+    liquidity: 2400000,
+    status: "active"
+  },
+  {
+    id: "froz-eth",
+    name: "FROZ-ETH LP",
+    pair: "FROZ/ETH",
+    token0: "FROZ",
+    token1: "ETH",
+    tvl: 1800000,
+    volume24h: 320000,
+    volume7d: 2100000,
+    apy: 120,
+    fees24h: 960,
+    liquidity: 1800000,
+    status: "active"
+  },
+  {
+    id: "froz-usdt",
+    name: "FROZ-USDT LP",
+    pair: "FROZ/USDT",
+    token0: "FROZ",
+    token1: "USDT",
+    tvl: 3100000,
+    volume24h: 450000,
+    volume7d: 2800000,
+    apy: 85,
+    fees24h: 1350,
+    liquidity: 3100000,
+    status: "active"
+  },
+  {
+    id: "locked",
+    name: "Locked FROZ",
+    pair: "FROZ",
+    token0: "FROZ",
+    token1: null,
+    tvl: 890000,
+    volume24h: 0,
+    volume7d: 0,
+    apy: 200,
+    fees24h: 0,
+    liquidity: 890000,
+    status: "active"
+  },
     {
       id: "pool_001",
       name: "ARNAPEZ-ETH",

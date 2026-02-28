@@ -19,7 +19,6 @@ class TransactionService {
 
       const transactionIntent = await TransactionIntent.create({
         id: uuidv4(),
-        userId,
         businessTransactionId: businessTxId,
         intentType: this.mapTypeToIntentType(type),
         status: 'PENDING',
@@ -45,8 +44,7 @@ class TransactionService {
       where,
       include: [{
         model: TransactionIntent,
-        as: 'intent',
-        attributes: ['id', 'status', 'mockTxHash']
+        as: 'intent'
       }],
       order: [['createdAt', 'DESC']],
       limit,

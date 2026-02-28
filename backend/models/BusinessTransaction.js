@@ -15,11 +15,6 @@ module.exports = (sequelize) => {
       type: DataTypes.STRING(50),
       allowNull: false
     },
-    status: {
-      type: DataTypes.ENUM('pending', 'completed', 'failed'),
-      defaultValue: 'pending',
-      allowNull: false
-    },
     amount: {
       type: DataTypes.DECIMAL(20, 8),
       allowNull: true
@@ -42,7 +37,7 @@ module.exports = (sequelize) => {
     tableName: 'business_transactions',
     timestamps: true,
     indexes: [
-      { fields: ['user_id', 'status'] },
+      { fields: ['user_id'] },
       { fields: ['created_at'] }
     ]
   });
