@@ -8,6 +8,7 @@ const { createServer } = require("http");
 const { WebSocketServer } = require("ws");
 const dotenv = require("dotenv");
 
+// Load environment variables
 dotenv.config();
 
 // Import database connection
@@ -141,11 +142,9 @@ async function startServer() {
   try {
     // Connect to PostgreSQL
     await sequelize.authenticate();
-    console.log('PostgreSQL database connected successfully');
     
     // Sync database models
     await sequelize.sync({ alter: true });
-    console.log('Database models synchronized');
     
     // Start server
     server.listen(PORT, () => {

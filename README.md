@@ -79,6 +79,10 @@ npm start
 
 view game at [http://localhost:8080](http://localhost:8080)
 
+## Running the backend
+
+Backend run instructions are in [backend/README.md](backend/README.md).
+
 ## License
 
 MIT License

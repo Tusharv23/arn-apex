@@ -19,6 +19,7 @@ class TransactionService {
 
       const transactionIntent = await TransactionIntent.create({
         id: uuidv4(),
+        userId,
         businessTransactionId: businessTxId,
         intentType: this.mapTypeToIntentType(type),
         status: 'PENDING',

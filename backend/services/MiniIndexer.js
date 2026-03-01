@@ -22,7 +22,6 @@ class MiniIndexer {
         if (intent) {
           await intent.update({ mockTxHash });
           this.broadcastHashUpdate(transactionIntentId, mockTxHash);
-          console.log(`Transaction hash received: ${mockTxHash}`);
         }
       } catch (error) {
         console.error('Error updating tx hash:', error);
@@ -77,8 +76,6 @@ class MiniIndexer {
       await transaction.commit();
 
       this.broadcastTransactionUpdate(intent.businessTransactionId, businessStatus);
-
-      console.log(`Transaction ${intent.businessTransactionId} updated to ${businessStatus}`);
     } catch (error) {
       await transaction.rollback();
       console.error('Error processing event:', error);
@@ -92,7 +89,7 @@ class MiniIndexer {
       data: { transactionId: businessTransactionId, status }
     });
 
-    console.log('📡 Broadcasting TRANSACTION_UPDATE:', message);
+    console.log('Broadcasting TRANSACTION_UPDATE:', message);
 
     this.wss.clients.forEach(client => {
       if (client.readyState === WebSocket.OPEN) {
@@ -107,7 +104,7 @@ class MiniIndexer {
       data: { transactionIntentId, mockTxHash }
     });
 
-    console.log('📡 Broadcasting TRANSACTION_HASH_UPDATE:', message);
+    console.log('Broadcasting TRANSACTION_HASH_UPDATE:', message);
 
     this.wss.clients.forEach(client => {
       if (client.readyState === WebSocket.OPEN) {

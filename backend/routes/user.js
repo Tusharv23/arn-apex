@@ -4,8 +4,8 @@ const {
   getUserById,
   updateUser,
   getTransactions,
+  getTransactionIntentsByUserId,
 } = require("../data/mockData.js");
-const { TransactionIntent } = require("../db/postgres");
 
 const router = express.Router();
 
@@ -256,39 +256,37 @@ router.get("/:id/transaction-intents", async (req, res) => {
   try {
     const userId = req.params.id;
     const { limit = 50, offset = 0, status } = req.query;
-    const { BusinessTransaction } = require('../db/postgres');
 
-    const whereClause = { userId };
+    let intents = getTransactionIntentsByUserId(userId);
+
+    // Filter by status if provided
     if (status) {
-      whereClause.status = status;
+      intents = intents.filter(intent => intent.status === status);
     }
 
-    const intents = await TransactionIntent.findAndCountAll({
-      include: [{
-        model: BusinessTransaction,
-        as: 'businessTransaction',
-        where: { userId },
-        attributes: ['userId']
-      }],
-      limit: parseInt(limit),
-      offset: parseInt(offset),
-      order: [["createdAt", "DESC"]],
-    });
+    // Sort by createdAt (newest first)
+    intents.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+    // Apply pagination
+    const paginatedIntents = intents.slice(
+      parseInt(offset),
+      parseInt(offset) + parseInt(limit)
+    );
 
     res.json({
       success: true,
-      data: intents.rows,
-      total: intents.count,
+      data: paginatedIntents,
+      total: intents.length,
       pagination: {
         limit: parseInt(limit),
         offset: parseInt(offset),
-        hasMore: intents.count > parseInt(offset) + parseInt(limit),
-      },
+        hasMore: intents.length > (parseInt(offset) + parseInt(limit))
+      }
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      error: error.message,
+      error: error.message
     });
   }
 });
@@ -296,23 +294,24 @@ router.get("/:id/transaction-intents", async (req, res) => {
 // Get transaction intent by ID
 router.get("/transaction-intents/:intentId", async (req, res) => {
   try {
-    const intent = await TransactionIntent.findByPk(req.params.intentId);
+    const { getTransactionIntents } = require('../data/mockData.js');
+    const intent = getTransactionIntents().find(intent => intent.id === req.params.intentId);
     
     if (!intent) {
       return res.status(404).json({
         success: false,
-        error: 'Transaction intent not found',
+        error: 'Transaction intent not found'
       });
     }
 
     res.json({
       success: true,
-      data: intent,
+      data: intent
     });
   } catch (error) {
     res.status(500).json({
       success: false,
-      error: error.message,
+      error: error.message
     });
   }
 });

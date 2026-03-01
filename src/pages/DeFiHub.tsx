@@ -174,7 +174,7 @@ export default function DeFiHub() {
                             placeholder="Amount"
                             value={stakeAmount[pool.id] || ""}
                             onChange={(e) => setStakeAmount({ ...stakeAmount, [pool.id]: e.target.value })}
-                            className="w-32 shrink-0"
+                            className="w-32 shrink-0 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                             disabled={loading}
                           />
                           <Button 
